@@ -269,7 +269,7 @@
             }
 
             // 引擎 1：嘗試呼叫 Google 雲端 API (高音質)
-            const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=ja&client=tw-ob&q=${encodeURIComponent(text)}`;
+            const url = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(text)}&le=jap`;
             currentAudio = new Audio(url);
             currentAudio.playbackRate = 0.85;
 
