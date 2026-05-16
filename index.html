@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日文單字隨身小幫手</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --accent: #3498db;
+            --success: #2ecc71;
+            --danger: #e74c3c;
+            --warning: #f39c12;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Microsoft JhengHei", sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+            max-width: 650px;
+            margin: 0 auto;
+            padding: 15px;
+            text-align: center;
+        }
+        h1 { color: var(--primary); font-size: 24px; margin-bottom: 10px; }
+        
+        /* 設定區域與裝置適應 */
+        .settings-bar {
+            background: #fff; padding: 12px; border-radius: 8px; margin-bottom: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05); font-size: 14px;
+            display: flex; flex-direction: column; gap: 8px; align-items: center;
+        }
+        .settings-row { display: flex; align-items: center; gap: 5px; width: 100%; justify-content: center; flex-wrap: wrap; }
+        select, input[type="text"] { padding: 6px 10px; border-radius: 5px; border: 1px solid #ccc; font-size: 14px; max-width: 100%; }
+        
+        /* 導覽按鈕 */
+        .nav-buttons { display: flex; justify-content: space-between; margin-bottom: 15px; gap: 5px; }
+        .nav-buttons button {
+            flex: 1; background-color: var(--accent); color: white; border: none;
+            padding: 12px 5px; font-size: 15px; font-weight: bold; border-radius: 6px; cursor: pointer; transition: 0.2s;
+        }
+        .nav-buttons button.active { background-color: var(--primary); box-shadow: inset 0 3px 5px rgba(0,0,0,0.3); }
+        
+        /* 卡片設計 */
+        .card {
+            background: white; border-radius: 12px; padding: 25px 15px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.08); margin-bottom: 15px;
+            min-height: 180px; display: flex; flex-direction: column;
+            justify-content: center; align-items: center; cursor: pointer; position: relative;
+        }
+        .card-header { position: absolute; top: 12px; width: 90%; display: flex; justify-content: space-between; align-items: center; color: #7f8c8d; font-size: 14px; }
+        .star-btn { font-size: 24px; cursor: pointer; background: none; border: none; color: #ccc; transition: transform 0.1s; padding: 5px; }
+        .star-btn.starred { color: var(--warning); }
+        .star-btn:active { transform: scale(1.3); }
+        
+        .japanese-container { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 15px; margin-bottom: 5px; width: 100%; }
+        .japanese { font-size: 32px; font-weight: bold; color: var(--danger); margin: 0; word-break: break-all; }
+        .kanji { font-size: 18px; color: #7f8c8d; margin-bottom: 15px; height: 22px; }
+        .chinese { font-size: 24px; color: var(--success); font-weight: bold; display: none; margin-top: 5px; }
+        
+        /* 按鈕基本樣式 */
+        .btn {
+            background-color: #7f8c8d; color: white; border: none; padding: 10px 20px;
+            font-size: 15px; border-radius: 6px; cursor: pointer; margin: 3px;
+        }
+        .speak-btn {
+            background-color: var(--warning); border-radius: 50%; width: 42px; height: 42px;
+            border: none; color: white; cursor: pointer; display: flex; justify-content: center; align-items: center; font-size: 18px; flex-shrink: 0;
+        }
+        
+        /* 測驗選項 */
+        .quiz-options { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+        .quiz-option {
+            background-color: white; color: #333; padding: 14px; font-size: 17px;
+            border-radius: 8px; cursor: pointer; transition: 0.15s; border: 2px solid #eaeded; font-weight: 500;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+        }
+        .quiz-option:active { background-color: #e5e8e8; }
+        .correct { background-color: #d4efdf !important; color: #196f3d !important; border-color: var(--success); }
+        .wrong { background-color: #fadbd8 !important; color: #78281f !important; border-color: var(--danger); }
+        #result-msg { font-size: 16px; font-weight: bold; margin-top: 12px; min-height: 22px; }
+        
+        /* 區塊容器 */
+        .panel-container { text-align: left; background: white; padding: 15px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); margin-bottom: 15px; }
+        h2 { color: var(--primary); font-size: 18px; border-bottom: 2px solid var(--accent); padding-bottom: 5px; margin-top: 15px; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        
+        /* 表格優化 */
+        .table-wrapper { overflow-x: auto; margin-top: 5px; }
+        table { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 450px; }
+        th, td { border: 1px solid #e5e8e8; padding: 10px 8px; text-align: left; }
+        th { background-color: #f2f4f4; color: var(--primary); font-weight: bold; }
+        tr:nth-child(even) { background-color: #f9f9f9; }
+        .lesson-tag { background: #e1f5fe; color: #0288d1; padding: 2px 6px; border-radius: 4px; font-size: 11px; font-weight: bold; }
+        
+        .hidden { display: none !important; }
+        .file-input-label { background: #5d6d7e; color: white; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 13px; display: inline-block; }
+    </style>
+</head>
+<body>
+
+    <h1>📝 日文單字隨身小幫手</h1>
+    
+    <div class="settings-bar">
+        <div class="settings-row" style="color: #27ae60; font-size: 13px; font-weight: bold;">
+            ☁️ 系統已自動連線 Google 高音質語音
+        </div>
+        <div class="settings-row" id="global-filter-row">
+            <label for="lesson-filter">📖 範圍篩選：</label>
+            <select id="lesson-filter" onchange="handleFilterChange()">
+                <option value="all">全部課數</option>
+                <option value="L6">第 6 課</option>
+                <option value="L7">第 7 課</option>
+                <option value="L8">第 8 課</option>
+                <option value="L9">第 9 課</option>
+                <option value="L10">第 10 課</option>
+                <option value="starred">⭐ 已收藏單字</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="nav-buttons">
+        <button id="btn-review" class="active" onclick="switchMode('review')">📚 卡片複習</button>
+        <button id="btn-quiz" onclick="switchMode('quiz')">✍️ 單字測驗</button>
+        <button id="btn-summary" onclick="switchMode('summary')">📊 總覽/收藏</button>
+    </div>
+
+    <div id="review-section">
+        <div class="card" onclick="toggleAnswer()">
+            <div class="card-header">
+                <span id="rev-lesson" class="lesson-tag">第 6 課</span>
+                <button id="rev-star" class="star-btn" onclick="toggleStarCurrent(event)">★</button>
+            </div>
+            <div class="japanese-container">
+                <div id="rev-jp" class="japanese">載入中...</div>
+                <button class="speak-btn" onclick="speakWord(currentWordObj.jp, event)">🔊</button>
+            </div>
+            <div id="rev-kanji" class="kanji"></div>
+            <div id="rev-ch" class="chinese"></div>
+            <div style="font-size: 11px; color: #bbb; margin-top: 10px;">(點擊卡片顯示/隱藏中文)</div>
+        </div>
+        <div>
+            <button class="btn" onclick="prevWord()">⬅️ 上一個</button>
+            <button class="btn" onclick="nextWord()">下一個 ➡️</button>
+        </div>
+        <div id="progress" style="margin-top: 8px; color: #7f8c8d; font-size: 13px;"></div>
+    </div>
+
+    <div id="quiz-section" class="hidden">
+        <div class="card" style="cursor: default; min-height: auto; padding-bottom: 15px;">
+            <div class="card-header">
+                <span id="quiz-lesson" class="lesson-tag">第 6 課</span>
+            </div>
+            <div class="japanese-container" style="margin-top:10px;">
+                <div id="quiz-jp" class="japanese" style="font-size: 26px;">載入中...</div>
+                <button class="speak-btn" onclick="speakWord(currentWordObj.jp, event)" style="width:36px; height:36px; font-size:16px;">🔊</button>
+            </div>
+            <div id="quiz-kanji" class="kanji" style="margin-bottom: 0;"></div>
+            <div id="result-msg"></div>
+        </div>
+        <div class="quiz-options" id="quiz-options-container"></div>
+        <button class="btn" onclick="generateQuiz()" style="margin-top: 15px; width: 100%; background: var(--primary); font-weight: bold; padding: 12px;">⏭️ 下一題</button>
+    </div>
+
+    <div id="summary-section" class="hidden">
+        <div class="panel-container">
+            <h2>➕ 快速新增自訂單字</h2>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+                <div style="display:flex; gap:5px;">
+                    <input type="text" id="add-jp" placeholder="平假名 (如: くるま)" style="flex:1;">
+                    <input type="text" id="add-kanji" placeholder="漢字 (可不填)" style="flex:1;">
+                </div>
+                <div style="display:flex; gap:5px; align-items:center;">
+                    <input type="text" id="add-ch" placeholder="中文意思" style="flex:1;">
+                    <select id="add-lesson">
+                        <option value="L6">第 6 課</option><option value="L7">第 7 課</option>
+                        <option value="L8">第 8 課</option><option value="L9">第 9 課</option>
+                        <option value="L10">第 10 課</option><option value="自訂">自訂課</option>
+                    </select>
+                    <button onclick="addNewWord()" style="background:var(--success); color:white; border:none; padding:7px 15px; border-radius:5px; font-weight:bold; cursor:pointer;">新增</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="panel-container" style="background: #ebf5fb;">
+            <h2>📲 手機/跨裝置資料同步</h2>
+            <p style="font-size:12px; color:#555; margin:0 0 10px 0;">將目前的單字庫（含你新增的字、收藏、錯題紀錄）導出備份，即可在手機上匯入同步！</p>
+            <div style="display:flex; gap:10px; justify-content:center;">
+                <button onclick="exportData()" style="background:var(--accent); color:white; border:none; padding:6px 12px; border-radius:4px; cursor:pointer; font-size:13px;">📥 導出資料備份檔</button>
+                <label class="file-input-label">📤 匯入備份檔同步
+                    <input type="file" id="import-file" onchange="importData(event)" style="display:none;">
+                </label>
+            </div>
+        </div>
+        
+        <div class="panel-container">
+            <h2>🔥 易錯單字排行榜</h2>
+            <div id="error-table-container"></div>
+        </div>
+
+        <div class="panel-container">
+            <h2>⭐ 我的收藏單字列表</h2>
+            <div id="star-table-container"></div>
+        </div>
+
+        <div class="panel-container">
+            <h2>📖 所有單字列表</h2>
+            <div class="table-wrapper">
+                <table id="all-words-table">
+                    <thead><tr><th>收藏</th><th>發音</th><th>課數</th><th>平假名(漢字)</th><th>中文意思</th></tr></thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div style="text-align: center; margin-top: 10px;">
+            <button onclick="resetAllToDefault()" style="background:var(--danger); color:white; border:none; padding:6px 12px; border-radius:4px; font-size:12px; cursor:pointer;">🔄 重設回原廠課本預設值</button>
+        </div>
+    </div>
+
+    <script>
+        const defaultVocab = [
+            { jp: "わたし", kanji: "私", ch: "我", lesson: "L6" }, { jp: "あなた", kanji: "", ch: "你；您", lesson: "L6" }, { jp: "かれ", kanji: "彼", ch: "他", lesson: "L6" }, { jp: "こちら", kanji: "", ch: "這位", lesson: "L6" }, { jp: "みなさん", kanji: "皆さん", ch: "各位；大家", lesson: "L6" }, { jp: "あのかた", kanji: "あの方", ch: "那個人；他；她", lesson: "L6" }, { jp: "どなた", kanji: "誰", ch: "哪位；誰", lesson: "L6" }, { jp: "せんせい", kanji: "先生", ch: "老師", lesson: "L6" }, { jp: "かいしゃいん", kanji: "会社員", ch: "公司職員", lesson: "L6" }, { jp: "こうむいん", kanji: "公務員", ch: "公務員", lesson: "L6" }, { jp: "だいがく", kanji: "大学", ch: "大學", lesson: "L6" }, { jp: "がくせい", kanji: "学生", ch: "學生", lesson: "L6" }, { jp: "りゅうがくせい", kanji: "留学生", ch: "留學生", lesson: "L6" }, { jp: "いちねんせい", kanji: "一年生", ch: "一年級學生；新生", lesson: "L6" }, { jp: "ねんせい", kanji: "〜年生", ch: "〜年級學生", lesson: "L6" }, { jp: "にほんご", kanji: "日本語", ch: "日文", lesson: "L6" }, { jp: "えいご", kanji: "英語", ch: "英文", lesson: "L6" }, { jp: "ご", kanji: "〜語", ch: "〜語；〜文", lesson: "L6" }, { jp: "がっか", kanji: "〜学科", ch: "〜學科；〜學系", lesson: "L6" }, { jp: "せんこう", kanji: "専攻", ch: "專攻；專門研究", lesson: "L6" }, { jp: "でんき", kanji: "電気", ch: "電器；電子；電燈", lesson: "L6" }, { jp: "きかい", kanji: "機械", ch: "機械", lesson: "L6" }, { jp: "でんきこうがく", kanji: "電気工学", ch: "電氣工學；電子工程學", lesson: "L6" }, { jp: "にほん", kanji: "日本", ch: "日本", lesson: "L6" }, { jp: "かんこく", kanji: "韓国", ch: "韓國", lesson: "L6" }, { jp: "ちゅうごく", kanji: "中国", ch: "中國", lesson: "L6" }, { jp: "たいわん", kanji: "台湾", ch: "台灣", lesson: "L6" }, { jp: "アメリカ", kanji: "", ch: "美國", lesson: "L6" }, { jp: "じん", kanji: "〜人", ch: "〜人", lesson: "L6" }, { jp: "さん", kanji: "", ch: "〜先生；〜小姐", lesson: "L6" }, { jp: "なんさい", kanji: "何歳", ch: "幾歲", lesson: "L6" }, { jp: "おいくつ", kanji: "", ch: "幾歲(禮貌形)", lesson: "L6" }, { jp: "なん", kanji: "何", ch: "何；什麼", lesson: "L6" }, { jp: "さい", kanji: "〜歳", ch: "〜歲", lesson: "L6" }, { jp: "はたち", kanji: "20歳", ch: "二十歲", lesson: "L6" }, { jp: "はい", kanji: "", ch: "是；對", lesson: "L6" }, { jp: "いいえ", kanji: "", ch: "不；不是", lesson: "L6" }, { jp: "おはようございます", kanji: "", ch: "早安", lesson: "L6" }, { jp: "こんにちは", kanji: "", ch: "你好", lesson: "L6" }, { jp: "初めまして", kanji: "初めまして", ch: "初次見面", lesson: "L6" }, { jp: "どうぞよろしく", kanji: "", ch: "請多關照", lesson: "L6" }, { jp: "お願いします", kanji: "お願いします", ch: "拜託您", lesson: "L6" }, { jp: "こちらこそ", kanji: "", ch: "彼此彼此；我才是", lesson: "L6" }, { jp: "はい、そうです", kanji: "", ch: "對，是那樣", lesson: "L6" },
+            { jp: "これ", kanji: "", ch: "這(個)", lesson: "L7" }, { jp: "それ", kanji: "", ch: "那(個)", lesson: "L7" }, { jp: "あれ", kanji: "", ch: "那(個)(遠)", lesson: "L7" }, { jp: "どれ", kanji: "", ch: "哪個", lesson: "L7" }, { jp: "この", kanji: "", ch: "這個〜", lesson: "L7" }, { jp: "その", kanji: "", ch: "那個〜", lesson: "L7" }, { jp: "あの", kanji: "", ch: "那個〜(遠)", lesson: "L7" }, { jp: "どの", kanji: "", ch: "哪個〜", lesson: "L7" }, { jp: "えんぴつ", kanji: "鉛筆", ch: "鉛筆", lesson: "L7" }, { jp: "ボールペン", kanji: "", ch: "原子筆", lesson: "L7" }, { jp: "じしょ", kanji: "辞書", ch: "辭典", lesson: "L7" }, { jp: "ノート", kanji: "", ch: "筆記本", lesson: "L7" }, { jp: "ほん", kanji: "本", ch: "書", lesson: "L7" }, { jp: "きょうかしょ", kanji: "教科書", ch: "教科書", lesson: "L7" }, { jp: "しんぶん", kanji: "新聞", ch: "報紙", lesson: "L7" }, { jp: "ざっし", kanji: "雑誌", ch: "雜誌", lesson: "L7" }, { jp: "かばん", kanji: "鞄", ch: "書包；皮包", lesson: "L7" }, { jp: "ぼうし", kanji: "帽子", ch: "帽子", lesson: "L7" }, { jp: "かさ", kanji: "傘", ch: "傘", lesson: "L7" }, { jp: "はいざら", kanji: "灰皿", ch: "煙灰缸", lesson: "L7" }, { jp: "とけい", kanji: "時計", ch: "鐘錶", lesson: "L7" }, { jp: "つくえ", kanji: "机", ch: "桌子", lesson: "L7" }, { jp: "スマートフォン", kanji: "", ch: "智慧型手機", lesson: "L7" }, { jp: "デジカメ", kanji: "", ch: "數位相機", lesson: "L7" }, { jp: "タブレット", kanji: "", ch: "平板電腦", lesson: "L7" }, { jp: "カメラ", kanji: "", ch: "照相機", lesson: "L7" }, { jp: "ラジオ", kanji: "", ch: "收音機", lesson: "L7" }, { jp: "はさみ", kanji: "鋏", ch: "剪刀", lesson: "L7" }, { jp: "かぎ", kanji: "鍵", ch: "鑰匙", lesson: "L7" }, { jp: "けいたいでんわ", kanji: "携帯電話", ch: "行動電話", lesson: "L7" }, { jp: "ライター", kanji: "", ch: "打火機", lesson: "L7" }, { jp: "じどうしゃ", kanji: "自動車", ch: "汽車", lesson: "L7" }, { jp: "めがね", kanji: "眼鏡", ch: "眼鏡", lesson: "L7" }, { jp: "ビデオカメラ", kanji: "", ch: "攝影機", lesson: "L7" }, { jp: "いいえ、ちがいます", kanji: "いいえ、違います", ch: "不，不是", lesson: "L7" }, { jp: "すみません", kanji: "", ch: "對不起", lesson: "L7" }, { jp: "どうもありがとうございます", kanji: "", ch: "謝謝", lesson: "L7" },
+            { jp: "ここ", kanji: "", ch: "這裡", lesson: "L8" }, { jp: "そこ", kanji: "", ch: "那裡", lesson: "L8" }, { jp: "あそこ", kanji: "", ch: "那裡(遠)", lesson: "L8" }, { jp: "どこ", kanji: "", ch: "哪裡", lesson: "L8" }, { jp: "こちら", kanji: "", ch: "這裡(禮貌)", lesson: "L8" }, { jp: "そちら", kanji: "", ch: "那裡(禮貌)", lesson: "L8" }, { jp: "あちら", kanji: "", ch: "那裡(禮貌遠)", lesson: "L8" }, { jp: "どちら", kanji: "", ch: "哪裡(禮貌)", lesson: "L8" }, { jp: "うりば", kanji: "売り場", ch: "賣場；專櫃", lesson: "L8" }, { jp: "ゆうびんきょく", kanji: "郵便局", ch: "郵局", lesson: "L8" }, { jp: "うけつけ", kanji: "受付", ch: "服務台", lesson: "L8" }, { jp: "かいしゃ", kanji: "会社", ch: "公司", lesson: "L8" }, { jp: "デパート", kanji: "", ch: "百貨公司", lesson: "L8" }, { jp: "えき", kanji: "駅", ch: "車站", lesson: "L8" }, { jp: "スーパー", kanji: "", ch: "超級市場", lesson: "L8" }, { jp: "がっこう", kanji: "学校", ch: "學校", lesson: "L8" }, { jp: "こうえん", kanji: "公園", ch: "公園", lesson: "L8" }, { jp: "じむしょ", kanji: "事務所", ch: "辦公室", lesson: "L8" }, { jp: "しょくどう", kanji: "食堂", ch: "餐廳", lesson: "L8" }, { jp: "きょうしつ", kanji: "教室", ch: "教室", lesson: "L8" }, { jp: "おてあらい", kanji: "お手洗い", ch: "洗手間；廁所", lesson: "L8" }, { jp: "エレベーター", kanji: "", ch: "電梯", lesson: "L8" }, { jp: "エスカレーター", kanji: "", ch: "電扶梯", lesson: "L8" }, { jp: "としょしつ", kanji: "図書室", ch: "圖書室", lesson: "L8" }, { jp: "イタリア", kanji: "", ch: "義大利", lesson: "L8" }, { jp: "たてもの", kanji: "建物", ch: "建築物", lesson: "L8" }, { jp: "シャツ", kanji: "", ch: "襯衫", lesson: "L8" }, { jp: "くつ", kanji: "靴", ch: "鞋子", lesson: "L8" }, { jp: "コンピューター", kanji: "", ch: "電腦", lesson: "L8" }, { jp: "でんわ", kanji: "電話", ch: "電話", lesson: "L8" }, { jp: "きっぷ", kanji: "切符", ch: "車票", lesson: "L8" }, { jp: "おかし", kanji: "お菓子", ch: "點心", lesson: "L8" }, { jp: "おくに", kanji: "お国", ch: "貴國；故鄉", lesson: "L8" }, { jp: "いくら", kanji: "", ch: "多少錢", lesson: "L8" }, { jp: "かい", kanji: "〜階", ch: "〜樓", lesson: "L8" }, { jp: "えん", kanji: "〜円", ch: "日圓", lesson: "L8" }, { jp: "ちょっと すみません", kanji: "", ch: "不好意思請問一下", lesson: "L8" }, { jp: "どうも", kanji: "", ch: "謝啦", lesson: "L8" }, { jp: "いらっしゃいませ", kanji: "", ch: "歡迎光臨", lesson: "L8" },
+            { jp: "おきます", kanji: "起きます", ch: "起床", lesson: "L9" }, { jp: "べんきょうします", kanji: "勉強します", ch: "用功學習", lesson: "L9" }, { jp: "けんがくします", kanji: "見学します", ch: "參觀", lesson: "L9" }, { jp: "ねます", kanji: "寝ます", ch: "睡覺", lesson: "L9" }, { jp: "はたらきます", kanji: "働きます", ch: "工作", lesson: "L9" }, { jp: "やすみます", kanji: "休みます", ch: "休息", lesson: "L9" }, { jp: "いま", kanji: "今", ch: "現在", lesson: "L9" }, { jp: "じ", kanji: "〜時", ch: "〜點", lesson: "L9" }, { jp: "ふん", kanji: "〜分", ch: "〜分", lesson: "L9" }, { jp: "はん", kanji: "半", ch: "半", lesson: "L9" }, { jp: "なんじ", kanji: "何時", ch: "幾點", lesson: "L9" }, { jp: "なんぷん", kanji: "何分", ch: "幾分", lesson: "L9" }, { jp: "ごぜん", kanji: "午前", ch: "上午", lesson: "L9" }, { jp: "ごご", kanji: "午後", ch: "下午", lesson: "L9" }, { jp: "あさ", kanji: "朝", ch: "早上", lesson: "L9" }, { jp: "ひる", kanji: "昼", ch: "中午；白天", lesson: "L9" }, { jp: "よる", kanji: "夜", ch: "晚上", lesson: "L9" }, { jp: "まいにち", kanji: "毎日", ch: "每天", lesson: "L9" }, { jp: "まいあさ", kanji: "毎朝", ch: "每天早上", lesson: "L9" }, { jp: "まいばん", kanji: "毎晩", ch: "每天晚上", lesson: "L9" }, { jp: "おととい", kanji: "一昨日", ch: "前天", lesson: "L9" }, { jp: "きのう", kanji: "昨日", ch: "昨天", lesson: "L9" }, { jp: "きょう", kanji: "今日", ch: "今天", lesson: "L9" }, { jp: "あした", kanji: "明日", ch: "明天", lesson: "L9" }, { jp: "あさって", kanji: "明後日", ch: "後天", lesson: "L9" }, { jp: "にちようび", kanji: "日曜日", ch: "星期天", lesson: "L9" }, { jp: "げつようび", kanji: "月曜日", ch: "星期一", lesson: "L9" }, { jp: "かようび", kanji: "火曜日", ch: "星期二", lesson: "L9" }, { jp: "すいようび", kanji: "水曜日", ch: "星期三", lesson: "L9" }, { jp: "もくようび", kanji: "木曜日", ch: "星期四", lesson: "L9" }, { jp: "きんようび", kanji: "金曜日", ch: "星期五", lesson: "L9" }, { jp: "どようび", kanji: "土曜日", ch: "星期六", lesson: "L9" }, { jp: "なんようび", kanji: "何曜日", ch: "星期幾", lesson: "L9" }, { jp: "こうぎ", kanji: "講義", ch: "上課", lesson: "L9" }, { jp: "けんがく", kanji: "見学", ch: "參觀學習", lesson: "L9" }, { jp: "べんきょう", kanji: "勉強", ch: "用功學習(名詞)", lesson: "L9" }, { jp: "から", kanji: "", ch: "從〜", lesson: "L9" }, { jp: "まで", kanji: "", ch: "到〜", lesson: "L9" }, { jp: "そうですか", kanji: "", ch: "是嘛！", lesson: "L9" }, { jp: "たいへんですね", kanji: "大変ですね", ch: "好辛苦哦", lesson: "L9" },
+            { jp: "いきます", kanji: "行きます", ch: "去", lesson: "L10" }, { jp: "かえります", kanji: "帰ります", ch: "回家", lesson: "L10" }, { jp: "きます", kanji: "来ます", ch: "來", lesson: "L10" }, { jp: "うち", kanji: "家", ch: "家", lesson: "L10" }, { jp: "びょういん", kanji: "病院", ch: "醫院", lesson: "L10" }, { jp: "ほんや", kanji: "本屋", ch: "書店", lesson: "L10" }, { jp: "ぎんこう", kanji: "銀行", ch: "銀行", lesson: "L10" }, { jp: "どうぶつえん", kanji: "動物園", ch: "動物園", lesson: "L10" }, { jp: "こうじょう", kanji: "工場", ch: "工廠", lesson: "L10" }, { jp: "いなか", kanji: "田舎", ch: "鄉下", lesson: "L10" }, { jp: "ホテル", kanji: "", ch: "飯店", lesson: "L10" }, { jp: "レストラン", kanji: "", ch: "西餐廳", lesson: "L10" }, { jp: "バス", kanji: "", ch: "公車", lesson: "L10" }, { jp: "ひこうき", kanji: "飛行機", ch: "飛機", lesson: "L10" }, { jp: "ふね", kanji: "船", ch: "船", lesson: "L10" }, { jp: "タクシー", kanji: "", ch: "計程車", lesson: "L10" }, { jp: "でんしゃ", kanji: "電車", ch: "電車", lesson: "L10" }, { jp: "じてんしゃ", kanji: "自転車", ch: "腳踏車", lesson: "L10" }, { jp: "ともだち", kanji: "友達", ch: "朋友", lesson: "L10" }, { jp: "かぞく", kanji: "家族", ch: "家族", lesson: "L10" }, { jp: "ひと", kanji: "人", ch: "人", lesson: "L10" }, { jp: "こいびと", kanji: "恋人", ch: "情人", lesson: "L10" }, { jp: "きょうじゅ", kanji: "教授", ch: "教授", lesson: "L10" }, { jp: "ひとりで", kanji: "一人で", ch: "獨自一人", lesson: "L10" }, { jp: "せんしゅう", kanji: "先週", ch: "上星期", lesson: "L10" }, { jp: "こんしゅう", kanji: "今週", ch: "這星期", lesson: "L10" }, { jp: "らいしゅう", kanji: "来週", ch: "下星期", lesson: "L10" }, { jp: "せんげつ", kanji: "先月", ch: "上個月", lesson: "L10" }, { jp: "こんげつ", kanji: "今月", ch: "這個月", lesson: "L10" }, { jp: "らいげつ", kanji: "来月", ch: "下個月", lesson: "L10" }, { jp: "きょねん", kanji: "去年", ch: "去年", lesson: "L10" }, { jp: "ことし", kanji: "今年", ch: "今年", lesson: "L10" }, { jp: "らいねん", kanji: "来年", ch: "明年", lesson: "L10" }, { jp: "がつ", kanji: "〜月", ch: "〜月", lesson: "L10" }, { jp: "なんがつ", kanji: "何月", ch: "幾月", lesson: "L10" }, { jp: "ついたち", kanji: "1日", ch: "一號", lesson: "L10" }, { jp: "ふつか", kanji: "2日", ch: "二號；兩天", lesson: "L10" }, { jp: "みっか", kanji: "3日", ch: "三號；三天", lesson: "L10" }, { jp: "よっか", kanji: "4日", ch: "四號；四天", lesson: "L10" }, { jp: "いつか", kanji: "5日", ch: "五號；五天", lesson: "L10" }, { jp: "むいか", kanji: "6日", ch: "六號；六天", lesson: "L10" }, { jp: "なのか", kanji: "7日", ch: "七號；七天", lesson: "L10" }, { jp: "ようか", kanji: "8日", ch: "八號；八天", lesson: "L10" }, { jp: "ここのか", kanji: "9日", ch: "九號；九天", lesson: "L10" }, { jp: "とおか", kanji: "10日", ch: "十號；十天", lesson: "L10" }, { jp: "じゅうよっか", kanji: "14日", ch: "十四號", lesson: "L10" }, { jp: "はつか", kanji: "20日", ch: "二十號", lesson: "L10" }, { jp: "にじゅうよっか", kanji: "24日", ch: "二十四號", lesson: "L10" }, { jp: "にち", kanji: "〜日", ch: "〜號；〜天", lesson: "L10" }, { jp: "なんにち", kanji: "何日", ch: "幾號", lesson: "L10" }, { jp: "いつ", kanji: "何時", ch: "什麼時候", lesson: "L10" }, { jp: "たんじょうび", kanji: "誕生日", ch: "生日", lesson: "L10" }, { jp: "おひさしぶりですね", kanji: "お久しぶりですね", ch: "好久不見了", lesson: "L10" }, { jp: "おげんきですか", kanji: "お元気ですか", ch: "你好嗎", lesson: "L10" }, { jp: "おかげさまで", kanji: "", ch: "託您的福", lesson: "L10" }, { jp: "げんきです", kanji: "元気です", ch: "我很好", lesson: "L10" }
+        ];
+
+        let vocabList = [];
+        let filteredList = [];
+        let currentIndex = 0;
+        let currentWordObj = null;
+        let starredSet = new Set();
+        let quizStats = {};
+        let currentMode = 'review';
+        let currentAudio = null; // 用來追蹤目前播放的語音
+
+        function initData() {
+            const storedVocab = localStorage.getItem('myCustomVocab');
+            if (storedVocab) vocabList = JSON.parse(storedVocab);
+            else vocabList = JSON.parse(JSON.stringify(defaultVocab));
+            
+            const storedStars = localStorage.getItem('myStarredWords');
+            if (storedStars) starredSet = new Set(JSON.parse(storedStars));
+            
+            quizStats = JSON.parse(localStorage.getItem('myQuizStats')) || {};
+            applyFilter();
+        }
+
+        function saveData() {
+            localStorage.setItem('myCustomVocab', JSON.stringify(vocabList));
+            localStorage.setItem('myStarredWords', JSON.stringify(Array.from(starredSet)));
+            localStorage.setItem('myQuizStats', JSON.stringify(quizStats));
+        }
+
+        function applyFilter() {
+            const filterValue = document.getElementById('lesson-filter').value;
+            if (filterValue === 'all') filteredList = vocabList;
+            else if (filterValue === 'starred') filteredList = vocabList.filter(w => starredSet.has(w.jp));
+            else filteredList = vocabList.filter(w => w.lesson === filterValue);
+            
+            currentIndex = 0;
+            if (currentMode === 'review') showWord(0);
+            else if (currentMode === 'quiz') generateQuiz();
+        }
+
+        function handleFilterChange() { applyFilter(); }
+
+        // --- 全新串接 Google 雲端語音 API ---
+        function speakWord(text, event) {
+            if (event) event.stopPropagation(); // 阻止卡片翻轉
+            
+            // 如果有正在播放的聲音，先中斷它
+            if (currentAudio) {
+                currentAudio.pause();
+                currentAudio.currentTime = 0;
+            }
+
+            // 呼叫 Google 翻譯的隱藏版發音 API (Bypass 本地限制)
+            const url = `https://translate.google.com/translate_tts?ie=UTF-8&tl=ja&client=tw-ob&q=${encodeURIComponent(text)}`;
+            currentAudio = new Audio(url);
+            currentAudio.playbackRate = 0.85; // 稍微放慢，適合初學者聽
+            
+            currentAudio.play().catch(error => {
+                console.log("語音播放失敗:", error);
+                alert("播放失敗，請確認手機網路正常，或是關閉靜音模式。");
+            });
+        }
+
+        function switchMode(mode) {
+            currentMode = mode;
+            ['btn-review', 'btn-quiz', 'btn-summary'].forEach(id => document.getElementById(id).classList.remove('active'));
+            ['review-section', 'quiz-section', 'summary-section'].forEach(id => document.getElementById(id).classList.add('hidden'));
+
+            document.getElementById(`btn-${mode}`).classList.add('active');
+            document.getElementById(`${mode}-section`).classList.remove('hidden');
+
+            if (mode === 'review') showWord(currentIndex);
+            else if (mode === 'quiz') generateQuiz();
+            else if (mode === 'summary') renderSummary();
+        }
+
+        function showWord(index) {
+            const progressDiv = document.getElementById('progress');
+            if (filteredList.length === 0) {
+                document.getElementById('rev-jp').innerText = "空空如也";
+                document.getElementById('rev-kanji').innerText = "此篩選範圍內沒有單字";
+                document.getElementById('rev-ch').innerText = "";
+                document.getElementById('rev-star').className = "star-btn";
+                progressDiv.innerText = "0 / 0";
+                return;
+            }
+            currentWordObj = filteredList[index];
+            document.getElementById('rev-jp').innerText = currentWordObj.jp;
+            document.getElementById('rev-kanji').innerText = currentWordObj.kanji ? `(${currentWordObj.kanji})` : "";
+            document.getElementById('rev-ch').innerText = currentWordObj.ch;
+            document.getElementById('rev-ch').style.display = 'none';
+            
+            const lessonName = currentWordObj.lesson.replace('L', '第 ') + ' 課';
+            document.getElementById('rev-lesson').innerText = currentWordObj.lesson === '自訂' ? '自訂單字' : lessonName;
+            
+            const starBtn = document.getElementById('rev-star');
+            if (starredSet.has(currentWordObj.jp)) starBtn.classList.add('starred');
+            else starBtn.classList.remove('starred');
+
+            progressDiv.innerText = `目前進度: ${index + 1} / ${filteredList.length} 字`;
+        }
+        function toggleAnswer() {
+            if (filteredList.length === 0) return;
+            const ch = document.getElementById('rev-ch');
+            ch.style.display = ch.style.display === 'none' ? 'block' : 'none';
+        }
+        function nextWord() { if(filteredList.length) { currentIndex = (currentIndex + 1) % filteredList.length; showWord(currentIndex); } }
+        function prevWord() { if(filteredList.length) { currentIndex = (currentIndex - 1 + filteredList.length) % filteredList.length; showWord(currentIndex); } }
+        
+        function toggleStarCurrent(event) {
+            event.stopPropagation();
+            if (!currentWordObj) return;
+            if (starredSet.has(currentWordObj.jp)) starredSet.delete(currentWordObj.jp);
+            else starredSet.add(currentWordObj.jp);
+            saveData();
+            showWord(currentIndex);
+        }
+
+        function generateQuiz() {
+            document.getElementById('result-msg').innerText = "";
+            if (filteredList.length === 0) {
+                document.getElementById('quiz-jp').innerText = "無題目";
+                document.getElementById('quiz-options-container').innerHTML = "請先到上方更改篩選範圍（不可為空）";
+                return;
+            }
+            const targetIndex = Math.floor(Math.random() * filteredList.length);
+            currentWordObj = filteredList[targetIndex];
+            
+            document.getElementById('quiz-jp').innerText = currentWordObj.jp;
+            document.getElementById('quiz-kanji').innerText = currentWordObj.kanji ? `(${currentWordObj.kanji})` : "";
+            document.getElementById('quiz-lesson').innerText = currentWordObj.lesson.replace('L', '第 ') + ' 課';
+
+            let options = [currentWordObj];
+            while (options.length < 4 && vocabList.length >= 4) {
+                let randomWord = vocabList[Math.floor(Math.random() * vocabList.length)];
+                if (!options.find(o => o.ch === randomWord.ch)) options.push(randomWord);
+            }
+            options.sort(() => Math.random() - 0.5);
+
+            const container = document.getElementById('quiz-options-container');
+            container.innerHTML = "";
+            options.forEach(opt => {
+                const btn = document.createElement('div');
+                btn.className = 'quiz-option';
+                btn.innerText = opt.ch;
+                btn.onclick = () => checkAnswer(btn, opt.jp === currentWordObj.jp);
+                container.appendChild(btn);
+            });
+        }
+
+        function checkAnswer(btnElement, isCorrect) {
+            if (document.getElementById('result-msg').innerText !== "") return;
+            let key = currentWordObj.jp;
+            if (!quizStats[key]) quizStats[key] = { attempts: 0, errors: 0, wordData: currentWordObj };
+            quizStats[key].attempts++;
+
+            if (isCorrect) {
+                btnElement.classList.add('correct');
+                document.getElementById('result-msg').innerText = "⭕ 答對了！";
+                document.getElementById('result-msg').style.color = "var(--success)";
+            } else {
+                quizStats[key].errors++;
+                btnElement.classList.add('wrong');
+                document.getElementById('result-msg').innerText = `❌ 答案是：「${currentWordObj.ch}」`;
+                document.getElementById('result-msg').style.color = "var(--danger)";
+                
+                const allOpts = document.getElementsByClassName('quiz-option');
+                for (let i = 0; i < allOpts.length; i++) {
+                    if (allOpts[i].innerText === currentWordObj.ch) allOpts[i].classList.add('correct');
+                }
+            }
+            saveData();
+        }
+
+        function addNewWord() {
+            const jp = document.getElementById('add-jp').value.trim();
+            const kanji = document.getElementById('add-kanji').value.trim();
+            const ch = document.getElementById('add-ch').value.trim();
+            const lesson = document.getElementById('add-lesson').value;
+
+            if (!jp || !ch) { alert("請至少填寫『平假名』與『中文意思』！"); return; }
+            
+            vocabList.push({ jp, kanji, ch, lesson });
+            saveData();
+            alert(`成功加入單字: ${jp}!`);
+            
+            document.getElementById('add-jp').value = '';
+            document.getElementById('add-kanji').value = '';
+            document.getElementById('add-ch').value = '';
+            
+            applyFilter();
+            renderSummary();
+        }
+
+        function renderSummary() {
+            const tbody = document.querySelector('#all-words-table tbody');
+            tbody.innerHTML = '';
+            vocabList.forEach((w, idx) => {
+                const tr = document.createElement('tr');
+                const isStarred = starredSet.has(w.jp);
+                const lesText = w.lesson === '自訂' ? '自訂' : w.lesson.replace('L','第')+'課';
+                tr.innerHTML = `
+                    <td><span style="cursor:pointer; font-size:18px; color:${isStarred?'var(--warning)':'#ccc'}" onclick="toggleStarInline('${w.jp}')">${isStarred?'★':'☆'}</span></td>
+                    <td style="text-align:center;"><span style="cursor:pointer;color:var(--warning);" onclick="speakWord('${w.jp}', event)">🔊</span></td>
+                    <td><span class="lesson-tag">${lesText}</span></td>
+                    <td><b style="color:var(--danger);">${w.jp}</b> ${w.kanji?`<span style="color:#666;font-size:12px;">(${w.kanji})</span>`:''}</td>
+                    <td>${w.ch}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            const errContainer = document.getElementById('error-table-container');
+            let errList = Object.values(quizStats).filter(s => s.errors > 0);
+            errList.forEach(s => s.rate = Math.round((s.errors / s.attempts) * 100));
+            errList.sort((a,b) => b.rate - a.rate);
+
+            if(!errList.length) {
+                errContainer.innerHTML = "<p style='color:#888; font-size:13px;'>目前沒有測驗錯誤紀錄。</p>";
+            } else {
+                let html = "<table><tr><th>發音</th><th>單字(課數)</th><th>錯誤率</th><th>錯/總次數</th><th>中文</th></tr>";
+                errList.slice(0, 10).forEach(s => {
+                    html += `<tr>
+                        <td><span style='cursor:pointer;' onclick="speakWord('${s.wordData.jp}', event)">🔊</span></td>
+                        <td><b>${s.wordData.jp}</b> <span style='font-size:11px;color:#7f8c8d;'>(${s.wordData.lesson})</span></td>
+                        <td style='color:var(--danger);font-weight:bold;'>${s.rate}%</td>
+                        <td>${s.errors}/${s.attempts}次</td>
+                        <td>${s.wordData.ch}</td>
+                    </tr>`;
+                });
+                html += "</table>";
+                errContainer.innerHTML = html;
+            }
+
+            const starContainer = document.getElementById('star-table-container');
+            const starredWords = vocabList.filter(w => starredSet.has(w.jp));
+            if(!starredWords.length) {
+                starContainer.innerHTML = "<p style='color:#888; font-size:13px;'>點擊複習卡片或單字列表上的星星即可收藏。</p>";
+            } else {
+                let html = "<table><tr><th>取消</th><th>發音</th><th>課數</th><th>單字</th><th>中文</th></tr>";
+                starredWords.forEach(w => {
+                    html += `<tr>
+                        <td><span style='cursor:pointer;color:var(--warning);font-size:16px;' onclick="toggleStarInline('${w.jp}')">★</span></td>
+                        <td><span style='cursor:pointer;' onclick="speakWord('${w.jp}', event)">🔊</span></td>
+                        <td>${w.lesson}</td>
+                        <td><b>${w.jp}</b></td>
+                        <td>${w.ch}</td>
+                    </tr>`;
+                });
+                html += "</table>";
+                starContainer.innerHTML = html;
+            }
+        }
+
+        function toggleStarInline(jp) {
+            if(starredSet.has(jp)) starredSet.delete(jp);
+            else starredSet.add(jp);
+            saveData();
+            renderSummary();
+            if(currentMode === 'review') showWord(currentIndex);
+        }
+
+        function exportData() {
+            const packageData = { vocabList: vocabList, starredArray: Array.from(starredSet), quizStats: quizStats };
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(packageData));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", `日文單字備份檔_${new Date().toISOString().slice(0,10)}.txt`);
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed.vocabList && parsed.starredArray) {
+                        vocabList = parsed.vocabList;
+                        starredSet = new Set(parsed.starredArray);
+                        quizStats = parsed.quizStats || {};
+                        saveData();
+                        applyFilter();
+                        renderSummary();
+                        alert("🎉 資料同步匯入成功！");
+                    } else alert("錯誤：這似乎不是正確的備份檔。");
+                } catch (err) { alert("讀取檔案失敗。"); }
+            };
+            reader.readAsText(file);
+        }
+
+        function resetAllToDefault() {
+            if(confirm("確定要清除所有自訂單字、收藏與統計，並還原回課本初始狀態嗎？")) {
+                localStorage.clear();
+                initData();
+                renderSummary();
+                alert("已成功重設！");
+            }
+        }
+
+        initData();
+    </script>
+</body>
+</html>
